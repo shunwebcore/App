@@ -1,0 +1,6 @@
+{
+  "name": "Nube",
+  "description": "Organizador pastel para estudiantes con horario de clases, materias, tareas, recordatorios diarios y sincronización en la nube.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

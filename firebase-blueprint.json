@@ -1,0 +1,372 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student profile, pastel theme customization, dark mode preference, and daily reminder settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID matching document path."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Student display name (1-60 chars)."
+        },
+        "email": {
+          "type": "string",
+          "description": "Student email address (0-120 chars)."
+        },
+        "career": {
+          "type": "string",
+          "description": "Major or school level (0-80 chars)."
+        },
+        "semester": {
+          "type": "string",
+          "description": "Semester or term label (0-40 chars)."
+        },
+        "birthday": {
+          "type": "string",
+          "description": "Birthday display label (0-40 chars)."
+        },
+        "windowTitle": {
+          "type": "string",
+          "description": "Custom title for the retro profile window bar (0-32 chars)."
+        },
+        "fontId": {
+          "type": "string",
+          "enum": ["SYSTEM", "FREDOKA", "QUICKSAND", "BASKERVILLE", "CUSTOM"],
+          "description": "Preferred UI font family."
+        },
+        "avatarIndex": {
+          "type": "integer",
+          "description": "Selected pastel avatar preset index (0-3)."
+        },
+        "themeId": {
+          "type": "string",
+          "enum": ["BLUE", "PINK", "LAVENDER", "MINT", "YELLOW", "RED", "ORANGE", "MONO"],
+          "description": "Active pastel theme identifier."
+        },
+        "darkMode": {
+          "type": "string",
+          "enum": ["LIGHT", "DARK", "SYSTEM"],
+          "description": "Appearance mode preference."
+        },
+        "dailyReminderEnabled": {
+          "type": "boolean",
+          "description": "Whether daily local study reminder notifications are active."
+        },
+        "dailyReminderHour": {
+          "type": "integer",
+          "description": "Hour of day (0-23) for daily reminder."
+        },
+        "dailyReminderMinute": {
+          "type": "integer",
+          "description": "Minute of hour (0-59) for daily reminder."
+        },
+        "classReminderMinutes": {
+          "type": "integer",
+          "description": "Minutes before class reminder preference (0-60)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "themeId",
+        "darkMode",
+        "dailyReminderEnabled",
+        "dailyReminderHour",
+        "dailyReminderMinute",
+        "classReminderMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "A school subject or class registered by the student.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Course title (1-60 chars)."
+        },
+        "professor": {
+          "type": "string",
+          "description": "Teacher or professor name (0-60 chars)."
+        },
+        "room": {
+          "type": "string",
+          "description": "Classroom or building (0-40 chars)."
+        },
+        "colorId": {
+          "type": "string",
+          "enum": ["BLUE", "PINK", "LAVENDER", "MINT", "PEACH", "LEMON"],
+          "description": "Pastel chip color identifier."
+        },
+        "iconId": {
+          "type": "string",
+          "enum": ["BOOK", "SCIENCE", "MATH", "ART", "CODE", "LANG", "MUSIC", "HISTORY", "GLOBE", "PSYCH", "LAW", "SPORTS", "BIO", "CAMERA", "DESIGN", "ECONOMY"],
+          "description": "Subject icon identifier."
+        },
+        "emoji": {
+          "type": "string",
+          "description": "Optional custom emoji string (0-16 chars) displayed instead of icon."
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "Optional archive flag moving the course into the Archived view."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "name", "colorId", "iconId", "createdAt", "updatedAt"]
+    },
+    "ClassSession": {
+      "title": "ClassSession",
+      "description": "A weekly recurring class block on the student's schedule.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "courseId": {
+          "type": "string",
+          "description": "Linked Course document ID (1-128 chars)."
+        },
+        "courseName": {
+          "type": "string",
+          "description": "Denormalized course title (1-60 chars)."
+        },
+        "room": {
+          "type": "string",
+          "description": "Classroom or link note (0-40 chars)."
+        },
+        "colorId": {
+          "type": "string",
+          "enum": ["BLUE", "PINK", "LAVENDER", "MINT", "PEACH", "LEMON"],
+          "description": "Pastel block color identifier."
+        },
+        "iconId": {
+          "type": "string",
+          "enum": ["BOOK", "SCIENCE", "MATH", "ART", "CODE", "LANG", "MUSIC", "HISTORY", "GLOBE", "PSYCH", "LAW", "SPORTS", "BIO", "CAMERA", "DESIGN", "ECONOMY"],
+          "description": "Optional subject icon identifier."
+        },
+        "emoji": {
+          "type": "string",
+          "description": "Optional custom emoji string (0-16 chars) displayed instead of icon."
+        },
+        "dayOfWeek": {
+          "type": "integer",
+          "description": "Day of week (1=Monday .. 7=Sunday)."
+        },
+        "startMinute": {
+          "type": "integer",
+          "description": "Start time in minutes since midnight (0-1439)."
+        },
+        "endMinute": {
+          "type": "integer",
+          "description": "End time in minutes since midnight (1-1440, greater than startMinute)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "courseId",
+        "courseName",
+        "colorId",
+        "dayOfWeek",
+        "startMinute",
+        "endMinute",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyTask": {
+      "title": "StudyTask",
+      "description": "A pending or completed assignment, exam, project, or reading.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Task title (1-100 chars)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes or instructions (0-400 chars)."
+        },
+        "courseId": {
+          "type": "string",
+          "description": "Optional linked Course document ID (0-128 chars)."
+        },
+        "courseName": {
+          "type": "string",
+          "description": "Optional denormalized course name (0-60 chars)."
+        },
+        "colorId": {
+          "type": "string",
+          "enum": ["BLUE", "PINK", "LAVENDER", "MINT", "PEACH", "LEMON"],
+          "description": "Pastel badge color identifier."
+        },
+        "dueDateMillis": {
+          "type": "integer",
+          "description": "Due date epoch milliseconds (>= 0)."
+        },
+        "dueTimeMinutes": {
+          "type": "integer",
+          "description": "Optional due time in minutes since midnight (-1 for no specific time, 0-1439)."
+        },
+        "estimatedMinutes": {
+          "type": "integer",
+          "description": "Optional available/estimated duration in minutes to finish the task (0-1440)."
+        },
+        "subtasks": {
+          "type": "array",
+          "description": "Optional list of up to 30 subtask maps ({ id, title, done })."
+        },
+        "iconId": {
+          "type": "string",
+          "enum": ["SPARKLE", "BOOK", "PENCIL", "LAPTOP", "SCIENCE", "ART", "MUSIC", "FLAG", "STAR", "BULB", "MATH", "GLOBE", "CAMERA", "CLOCK", "HEART", "COFFEE"],
+          "description": "Optional icon identifier for the task."
+        },
+        "emoji": {
+          "type": "string",
+          "description": "Optional custom emoji string (0-16 chars) displayed instead of icon."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH"],
+          "description": "Task priority level."
+        },
+        "taskKind": {
+          "type": "string",
+          "enum": ["HOMEWORK", "EXAM", "ESSAY", "PROJECT", "READING"],
+          "description": "Category of academic task."
+        },
+        "done": {
+          "type": "boolean",
+          "description": "Completion flag."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "colorId",
+        "dueDateMillis",
+        "priority",
+        "taskKind",
+        "done",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CourseResource": {
+      "title": "CourseResource",
+      "description": "Cloud-synced link or uploaded file metadata linked to a specific course.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "title": { "type": "string" },
+        "kind": { "type": "string", "enum": ["LINK", "FILE"] },
+        "url": { "type": "string" },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "localFileName": { "type": "string" },
+        "extractedText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "courseId", "title", "kind", "createdAt", "updatedAt"]
+    },
+    "Flashcard": {
+      "title": "Flashcard",
+      "description": "Cloud-synced study flashcard linked to a specific course.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "sourceResourceId": { "type": "string" },
+        "front": { "type": "string" },
+        "back": { "type": "string" },
+        "mastered": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "courseId", "front", "back", "mastered", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user profile, pastel theme preferences, dark mode setting, and daily reminder schedule."
+    },
+    "/users/{userId}/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Student's registered subjects/classes."
+    },
+    "/users/{userId}/schedule/{sessionId}": {
+      "schema": { "$ref": "#/entities/ClassSession" },
+      "description": "Student's weekly class schedule blocks."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/StudyTask" },
+      "description": "Student's pending and completed academic tasks."
+    },
+    "/users/{userId}/resources/{resourceId}": {
+      "schema": { "$ref": "#/entities/CourseResource" },
+      "description": "Cloud-synced links and uploaded file entries per course."
+    },
+    "/users/{userId}/flashcards/{cardId}": {
+      "schema": { "$ref": "#/entities/Flashcard" },
+      "description": "Cloud-synced flashcards generated or created per course."
+    }
+  }
+}

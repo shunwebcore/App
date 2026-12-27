@@ -1,0 +1,339 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPastelColor(color) {
+      return color is string && color in ['BLUE', 'PINK', 'LAVENDER', 'MINT', 'PEACH', 'LEMON'];
+    }
+
+    function isValidThemeId(themeId) {
+      return themeId is string && themeId in ['BLUE', 'PINK', 'LAVENDER', 'MINT', 'YELLOW', 'RED', 'ORANGE', 'MONO'];
+    }
+
+    function isValidDarkMode(mode) {
+      return mode is string && mode in ['LIGHT', 'DARK', 'SYSTEM'];
+    }
+
+    function isValidFontId(fontId) {
+      return fontId is string && fontId in ['SYSTEM', 'FREDOKA', 'QUICKSAND', 'BASKERVILLE', 'CUSTOM'];
+    }
+
+    function isValidIconId(iconId) {
+      return iconId is string && iconId in [
+        'BOOK', 'SCIENCE', 'MATH', 'ART', 'CODE', 'LANG', 'MUSIC', 'HISTORY',
+        'GLOBE', 'PSYCH', 'LAW', 'SPORTS', 'BIO', 'CAMERA', 'DESIGN', 'ECONOMY'
+      ];
+    }
+
+    function isValidPriority(priority) {
+      return priority is string && priority in ['LOW', 'MEDIUM', 'HIGH'];
+    }
+
+    function isValidTaskKind(kind) {
+      return kind is string && kind in ['HOMEWORK', 'EXAM', 'ESSAY', 'PROJECT', 'READING'];
+    }
+
+    function isValidTaskIconId(iconId) {
+      return iconId is string && iconId in [
+        'SPARKLE', 'BOOK', 'PENCIL', 'LAPTOP', 'SCIENCE', 'ART',
+        'MUSIC', 'FLAG', 'STAR', 'BULB', 'MATH', 'GLOBE',
+        'CAMERA', 'CLOCK', 'HEART', 'COFFEE'
+      ];
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Entity Validation Helpers ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        (!('career' in data) || (data.career is string && data.career.size() <= 80)) &&
+        (!('semester' in data) || (data.semester is string && data.semester.size() <= 40)) &&
+        (!('birthday' in data) || (data.birthday is string && data.birthday.size() <= 40)) &&
+        (!('windowTitle' in data) || (data.windowTitle is string && data.windowTitle.size() <= 32)) &&
+        (!('fontId' in data) || isValidFontId(data.fontId)) &&
+        (!('avatarIndex' in data) || (data.avatarIndex is int && data.avatarIndex >= 0 && data.avatarIndex <= 3)) &&
+        isValidThemeId(data.themeId) &&
+        isValidDarkMode(data.darkMode) &&
+        data.dailyReminderEnabled is bool &&
+        data.dailyReminderHour is int && data.dailyReminderHour >= 0 && data.dailyReminderHour <= 23 &&
+        data.dailyReminderMinute is int && data.dailyReminderMinute >= 0 && data.dailyReminderMinute <= 59 &&
+        data.classReminderMinutes is int && data.classReminderMinutes >= 0 && data.classReminderMinutes <= 60 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCourse(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        (!('professor' in data) || (data.professor is string && data.professor.size() <= 60)) &&
+        (!('room' in data) || (data.room is string && data.room.size() <= 40)) &&
+        (!('emoji' in data) || (data.emoji is string && data.emoji.size() <= 16)) &&
+        (!('archived' in data) || (data.archived is bool)) &&
+        isValidPastelColor(data.colorId) &&
+        isValidIconId(data.iconId) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCourseResource(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.courseId is string && data.courseId.size() >= 1 && data.courseId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.kind is string && data.kind in ['LINK', 'FILE'] &&
+        (!('url' in data) || (data.url is string && data.url.size() <= 500)) &&
+        (!('fileName' in data) || (data.fileName is string && data.fileName.size() <= 120)) &&
+        (!('mimeType' in data) || (data.mimeType is string && data.mimeType.size() <= 80)) &&
+        (!('sizeBytes' in data) || (data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 500000000)) &&
+        (!('localFileName' in data) || (data.localFileName is string && data.localFileName.size() <= 160)) &&
+        (!('extractedText' in data) || (data.extractedText is string && data.extractedText.size() <= 8000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFlashcard(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.courseId is string && data.courseId.size() >= 1 && data.courseId.size() <= 128 &&
+        (!('sourceResourceId' in data) || (data.sourceResourceId is string && data.sourceResourceId.size() <= 128)) &&
+        data.front is string && data.front.size() >= 1 && data.front.size() <= 240 &&
+        data.back is string && data.back.size() >= 1 && data.back.size() <= 600 &&
+        data.mastered is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidClassSession(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.courseId is string && data.courseId.size() >= 1 && data.courseId.size() <= 128 &&
+        data.courseName is string && data.courseName.size() >= 1 && data.courseName.size() <= 60 &&
+        (!('room' in data) || (data.room is string && data.room.size() <= 40)) &&
+        (!('iconId' in data) || isValidIconId(data.iconId)) &&
+        (!('emoji' in data) || (data.emoji is string && data.emoji.size() <= 16)) &&
+        isValidPastelColor(data.colorId) &&
+        data.dayOfWeek is int && data.dayOfWeek >= 1 && data.dayOfWeek <= 7 &&
+        data.startMinute is int && data.startMinute >= 0 && data.startMinute <= 1439 &&
+        data.endMinute is int && data.endMinute >= 1 && data.endMinute <= 1440 &&
+        data.endMinute > data.startMinute &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudyTask(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 400)) &&
+        (!('courseId' in data) || (data.courseId is string && data.courseId.size() <= 128)) &&
+        (!('courseName' in data) || (data.courseName is string && data.courseName.size() <= 60)) &&
+        (!('subtasks' in data) || (data.subtasks is list && data.subtasks.size() <= 30)) &&
+        (!('dueTimeMinutes' in data) || (data.dueTimeMinutes is int && data.dueTimeMinutes >= -1 && data.dueTimeMinutes <= 1439)) &&
+        (!('estimatedMinutes' in data) || (data.estimatedMinutes is int && data.estimatedMinutes >= 0 && data.estimatedMinutes <= 1440)) &&
+        (!('iconId' in data) || isValidTaskIconId(data.iconId)) &&
+        (!('emoji' in data) || (data.emoji is string && data.emoji.size() <= 16)) &&
+        isValidPastelColor(data.colorId) &&
+        data.dueDateMillis is int && data.dueDateMillis >= 0 &&
+        isValidPriority(data.priority) &&
+        isValidTaskKind(data.taskKind) &&
+        data.done is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- User Profile (PII isolated strictly to owner) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'themeId', 'darkMode',
+          'dailyReminderEnabled', 'dailyReminderHour', 'dailyReminderMinute',
+          'classReminderMinutes', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'email', 'career', 'semester', 'birthday',
+          'windowTitle', 'fontId', 'avatarIndex',
+          'themeId', 'darkMode', 'dailyReminderEnabled', 'dailyReminderHour',
+          'dailyReminderMinute', 'classReminderMinutes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'career', 'semester', 'birthday',
+          'windowTitle', 'fontId', 'avatarIndex',
+          'themeId', 'darkMode', 'dailyReminderEnabled', 'dailyReminderHour',
+          'dailyReminderMinute', 'classReminderMinutes', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Student Courses ---
+      match /courses/{courseId} {
+        allow get: if isOwner(userId) && isValidId(courseId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(courseId) &&
+          incoming().keys().hasAll(['userId', 'name', 'colorId', 'iconId', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'professor', 'room', 'colorId', 'iconId', 'emoji', 'archived', 'createdAt', 'updatedAt']) &&
+          isValidCourse(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(courseId) &&
+          isValidCourse(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['archived', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'professor', 'room', 'colorId', 'iconId', 'emoji', 'archived', 'updatedAt'])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(courseId);
+      }
+
+      // --- Weekly Class Schedule ---
+      match /schedule/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(sessionId) &&
+          incoming().keys().hasAll(['userId', 'courseId', 'courseName', 'colorId', 'dayOfWeek', 'startMinute', 'endMinute', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'courseId', 'courseName', 'room', 'colorId', 'iconId', 'emoji', 'dayOfWeek', 'startMinute', 'endMinute', 'createdAt', 'updatedAt']) &&
+          isValidClassSession(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(sessionId) &&
+          isValidClassSession(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['courseId', 'courseName', 'room', 'colorId', 'iconId', 'emoji', 'dayOfWeek', 'startMinute', 'endMinute', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      // --- Pending & Completed Tasks ---
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(taskId) &&
+          incoming().keys().hasAll(['userId', 'title', 'colorId', 'dueDateMillis', 'priority', 'taskKind', 'done', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'notes', 'courseId', 'courseName', 'colorId',
+            'dueDateMillis', 'dueTimeMinutes', 'estimatedMinutes',
+            'subtasks', 'iconId', 'emoji',
+            'priority', 'taskKind', 'done', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidStudyTask(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(taskId) &&
+          isValidStudyTask(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt && (
+            // Action: Toggle completion
+            incoming().diff(existing()).affectedKeys().hasOnly(['done', 'updatedAt']) ||
+            // Action: Toggle subtasks
+            incoming().diff(existing()).affectedKeys().hasOnly(['subtasks', 'updatedAt']) ||
+            // Action: Edit full task details
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'notes', 'courseId', 'courseName', 'colorId',
+              'dueDateMillis', 'dueTimeMinutes', 'estimatedMinutes',
+              'subtasks', 'iconId', 'emoji',
+              'priority', 'taskKind', 'done', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      // --- Course Cloud Resources (Links & Uploaded Files) ---
+      match /resources/{resourceId} {
+        allow get: if isOwner(userId) && isValidId(resourceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(resourceId) &&
+          incoming().keys().hasAll(['userId', 'courseId', 'title', 'kind', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'courseId', 'title', 'kind', 'url', 'fileName',
+            'mimeType', 'sizeBytes', 'localFileName', 'extractedText',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidCourseResource(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(resourceId) &&
+          isValidCourseResource(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'url', 'fileName', 'mimeType', 'sizeBytes',
+            'localFileName', 'extractedText', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(resourceId);
+      }
+
+      // --- Course Study Flashcards ---
+      match /flashcards/{cardId} {
+        allow get: if isOwner(userId) && isValidId(cardId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(cardId) &&
+          incoming().keys().hasAll(['userId', 'courseId', 'front', 'back', 'mastered', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'courseId', 'sourceResourceId', 'front', 'back',
+            'mastered', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidFlashcard(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(cardId) &&
+          isValidFlashcard(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['mastered', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['front', 'back', 'mastered', 'updatedAt'])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(cardId);
+      }
+    }
+  }
+}
